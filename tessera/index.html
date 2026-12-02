@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tessera V1 &middot; Tony Mason</title>
+  <meta name="description" content="Tessera V1: receipts that bind exact bytes to a Bitcoin block, checkable without Tessera. What a receipt establishes, what it does not, how to call the service, and how to verify alone.">
+  <link rel="canonical" href="https://wamason.com/tessera/">
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    .lead { font-size: 21px; line-height: 1.5; font-weight: 500; max-width: 760px; }
+    .dek { font-size: 16px; color: var(--muted); margin-top: 10px; max-width: 720px; font-style: italic; }
+    .label { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-weight: 500; margin-bottom: 8px; }
+    .prose ul, .prose ol { margin-top: 14px; margin-left: 20px; max-width: 720px; }
+    .prose li { font-size: 16px; line-height: 1.65; margin-top: 8px; padding-left: 4px; }
+    .prose pre { max-width: 760px; overflow-x: auto; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; line-height: 1.5; }
+    .fp { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .limit { border-left: 3px solid var(--accent); padding-left: 20px; max-width: 720px; }
+    .draft { border: 1px dashed var(--accent); padding: 10px 14px; border-radius: 8px; max-width: 720px; font-size: 14px; }
+  </style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header>
+  <div class="container header-row">
+    <div>
+      <div class="brand-name"><a href="/">Tony Mason</a></div>
+      <div class="brand-tagline">Technical consulting and expert witness</div>
+    </div>
+    <nav aria-label="Primary">
+      <a href="/consulting/">Consulting</a>
+      <a href="/expert/">Expert witness</a>
+      <a href="https://fsgeek.ca/">Research</a>
+      <a href="/blog/">Blog</a>
+      <a href="/ayllu/">Ayllu</a>
+      <a href="/about/">About</a>
+      <a href="/contact/">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="container">
+
+    <section class="hero">
+      <p class="label">Tessera &middot; V1 service</p>
+      <h1 class="lead">A receipt you can check without us</h1>
+      <p class="dek">You send bytes. Tessera returns a receipt that binds those exact bytes to a Bitcoin block, signed by two keys in two providers. Anyone can check it later, with Tessera switched off.</p>
+      <p class="draft">DRAFT (steward, 2026-12-02), not published. Links marked <em>[after publication]</em> are filled in when release 1 is published.</p>
+    </section>
+
+    <section class="section prose">
+      <p class="label">What a receipt establishes</p>
+      <h2>Seven things, under stated assumptions</h2>
+      <p>Every guarantee assumes the registered cryptographic, key-use, authority, chain-history and distribution assumptions: in particular, that nobody misused the service's signing capability, that SHA-256 and OpenTimestamps hold, and that your verifier release is authentic. When those hold, a receipt establishes:</p>
+      <ul>
+        <li><strong>Exact bytes.</strong> Change one bit and the check fails.</li>
+        <li><strong>Presented to Tessera.</strong> The bytes were presented to the Tessera V1 service.</li>
+        <li><strong>Both signatures.</strong> Both of the service's keys signed; a missing, stripped or swapped signature fails.</li>
+        <li><strong>The keys were Tessera's,</strong> named for the service's domain in DNSSEC and in a signed git commit that was in the Bitcoin chain at least six blocks before the receipt.</li>
+        <li><strong>Existed by a block.</strong> The bytes and both signatures existed before a specific Bitcoin block, confirmed six deep.</li>
+        <li><strong>No Tessera needed.</strong> The verdict depends only on the receipt, the published verifier and its trust configuration.</li>
+        <li><strong>A typed verdict:</strong> <code>VALID_STRICT</code>, <code>INVALID</code> or <code>UNVERIFIABLE</code>, with a reason. Missing evidence prevents acceptance.</li>
+      </ul>
+      <p>A real-time bound is reported separately, under an assumption about Bitcoin block times (A-UTC) that the verifier does not check, and it never changes the verdict. The full statement is <a href="https://github.com/fsgeek/tessera/blob/main/docs/V1-CONTRACT.md">the V1 contract</a>.</p>
+    </section>
+
+    <section class="section prose">
+      <p class="label">What it does not establish</p>
+      <h2>Deliberate limits</h2>
+      <ul>
+        <li><strong>Who submitted the bytes,</strong> or that a replayed receipt suits your transaction.</li>
+        <li><strong>What the bytes mean, or that they are true.</strong> A contract inside the bytes is yours to check.</li>
+        <li><strong>That a key was not revoked,</strong> or that an algorithm or key was still safe when it signed.</li>
+        <li><strong>Any lower time bound or priority.</strong> "Existed by" is never "existed after" or "came first".</li>
+        <li><strong>Anything after a Bitcoin reorganization of six or more blocks.</strong></li>
+        <li><strong>Renewal, degraded modes or wrappers.</strong> These are refused as <code>UNVERIFIABLE</code>, including honest ones.</li>
+        <li><strong>Protection if you skip authenticating the verifier release,</strong> or run a substituted one.</li>
+      </ul>
+      <div class="limit">
+        <p><strong>Separate control of the two keys.</strong> The two signing keys are in different providers (AWS KMS and Google Cloud HSM), but one controller holds both: capturing the issuing AWS account means both slots can sign. Each key is restricted to its signer by principal; the Google key is also inside a VPC Service Controls perimeter, so its credential cannot be used from outside that network (enforced 2026-12-01). <strong>If both authority channels are captured, new receipts under an attacker's own keys pass.</strong> V1 guarantees no detection or public exposure of such a capture.</p>
+      </div>
+    </section>
+
+    <section class="section prose">
+      <p class="label">Calling the service</p>
+      <h2>By invitation, free, no availability target</h2>
+      <p>V1 issues to invited clients with an API key; ask by <a href="mailto:tony@wamason.com">email</a>. Content is at most 1&nbsp;MiB. There is no availability target. Receipts are kept for 30 days after a request ends: <strong>keep your own copy.</strong> Keep the key in a 0600 header file, never on a command line:</p>
+<pre>(umask 077; { printf 'x-api-key: '; cat KEYFILE; } &gt; KEYFILE.header)
+curl -s -X POST -H "@$PWD/KEYFILE.header" -H "Tessera-Request-Key: $(uuidgen)" \
+  --data-binary @FILE https://p4e0222jof.execute-api.us-east-2.amazonaws.com/v1/v1/requests</pre>
+      <p>Poll <code>GET …/requests/&lt;request-key&gt;</code> until <code>COMPLETE</code>, then fetch <code>…/receipt</code> in two steps, so the key does not follow the redirect:</p>
+<pre>U=$(curl -s -o /dev/null -w '%{redirect_url}' -H "@$PWD/KEYFILE.header" .../requests/&lt;request-key&gt;/receipt)
+curl -s -o receipt.json "$U"</pre>
+      <p>Check that <code>sha256sum receipt.json</code> equals the status's <code>receipt_sha256</code>.</p>
+    </section>
+
+    <section class="section prose">
+      <p class="label">Verifying alone</p>
+      <h2>Without Tessera, and without trusting this page</h2>
+      <ol>
+        <li><strong>Get the release key's fingerprint from two of these channels, not from here:</strong> the author's <a href="https://orcid.org/0000-0002-0651-5019">ORCID record</a>; the Zenodo record <a href="https://doi.org/10.5281/zenodo.24683403">10.5281/zenodo.24683403</a>; the DNSSEC-signed TXT record <code>_tessera-release-key.willay.org</code>. It must read <span class="fp">CADC 96CF 0023 55F8 E83F E97F AFF8 0961 D825 035E</span>.</li>
+        <li><strong>Download release 1</strong> <em>[after publication]</em>: <code>tessera-verifier-v1-1.parts</code>, its signature, and the release key file.</li>
+        <li><strong>Check the signature with your own <code>gpgv</code></strong> and a keyring holding only that key, after confirming the key file's fingerprint matches step 1.</li>
+        <li><strong>Acquire and install</strong> with the release tool (Linux x86_64; needs <code>uv</code> or Python 3.14, <code>cc</code> and <code>make</code>): <code>python3 release_tool.py acquire tessera-verifier-v1-1.parts tessera-verifier-v1-1.parts.sig --fingerprint CADC96CF002355F8E83FE97FAFF80961D825035E --key KEYFILE --out DIR</code>. It re-checks the signature, unpacks and installs. The tool itself comes from the repository; read it, or rely on step 3.</li>
+        <li><strong>Verify:</strong> <code>DIR/.venv/bin/tessera-verify --trust DIR/… --bundle receipt.json</code> <em>[exact path after publication]</em>.</li>
+      </ol>
+      <p>Release 1 covers receipts anchored at or below Bitcoin block 977531. A later receipt is correctly reported <code>UNVERIFIABLE / HEADERS_NOT_COVERED</code> until a later release pins its block.</p>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="container footer-row">
+    <div>
+      <div><a href="mailto:tony@wamason.com">tony@wamason.com</a></div>
+      <div>wamason.com LLC &middot; 614 Nashua St., Unit 139, Milford, NH 03055</div>
+      <div><a href="/privacy/">Privacy &amp; terms</a></div>
+    </div>
+    <nav aria-label="Elsewhere">
+      <a href="https://scholar.google.com/citations?user=-AWzh44AAAAJ">Google Scholar</a> &middot;
+      <a href="https://github.com/fsgeek">GitHub</a> &middot;
+      <a href="https://www.linkedin.com/in/tonymason2">LinkedIn</a> &middot;
+      <a href="https://fsgeek.ca/">fsgeek.ca</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>
