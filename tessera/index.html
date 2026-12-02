@@ -17,6 +17,9 @@
     .fp { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .limit { border-left: 3px solid var(--accent); padding-left: 20px; max-width: 720px; }
     .draft { border: 1px dashed var(--accent); padding: 10px 14px; border-radius: 8px; max-width: 720px; font-size: 14px; }
+    .codebox { position: relative; max-width: 760px; }
+    .codebox .copy { position: absolute; top: 8px; right: 8px; font-size: 12px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-card, transparent); color: var(--muted); cursor: pointer; }
+    .codebox .copy:hover { color: var(--accent); border-color: var(--accent); }
   </style>
 </head>
 <body>
@@ -87,7 +90,7 @@
     <section class="section prose">
       <p class="label">Calling the service</p>
       <h2>By invitation, free, no availability target</h2>
-      <p>V1 issues to invited clients with an API key; ask by <a href="mailto:tony@wamason.com">email</a>. Content is at most 1&nbsp;MiB. There is no availability target. Receipts are kept for 30 days after a request ends: <strong>keep your own copy.</strong> Keep the key in a 0600 header file, never on a command line:</p>
+      <p>V1 issues to invited clients with an API key; ask at <a href="mailto:tessera-steward@wamason.com">tessera-steward@wamason.com</a>. Content is at most 1&nbsp;MiB. There is no availability target. Receipts are kept for 30 days after a request ends: <strong>keep your own copy.</strong> Keep the key in a 0600 header file, never on a command line:</p>
 <pre>(umask 077; { printf 'x-api-key: '; cat KEYFILE; } &gt; KEYFILE.header)
 API=https://p4e0222jof.execute-api.us-east-2.amazonaws.com/v1/v1
 RK=$(uuidgen); echo "$RK" &gt; FILE.request-key     # save it: a retry with the same key and bytes returns the same request
@@ -121,6 +124,7 @@ sys.exit("part not found")</pre>
         <li><strong>Verify:</strong> <code>DIR/service/verifier/.venv/bin/tessera-verify --trust DIR/service/verifier/release/v1-1/trust.json --bundle receipt.json</code>. If the trust configuration is not authenticated, the verifier refuses to start and gives no receipt verdict at all, which is different from a receipt that is <code>UNVERIFIABLE</code>.</li>
       </ol>
       <p><strong>What release 1 covers.</strong> It pins specific runs of six Bitcoin block headers (72 headers, newest 977536). A receipt verifies only if all three of its proofs (the receipt, its DNS snapshot and its git evidence) anchor at pinned heights; the known production receipts issued through 2026-11-25 verify under it. A receipt that requires headers this release does not pin can return <code>UNVERIFIABLE / HEADERS_NOT_COVERED</code>; a later release that pins them covers it.</p>
+      <p>Questions about the keys, or a suspected compromise: <a href="mailto:tessera-keys@wamason.com">tessera-keys@wamason.com</a>. A compromise statement is published on all three fingerprint channels and here, never only by email.</p>
     </section>
 
   </div>
@@ -142,5 +146,20 @@ sys.exit("part not found")</pre>
   </div>
 </footer>
 
+<script>
+/* Copy buttons for code boxes. Without scripts the page works the same. */
+document.querySelectorAll('main pre').forEach(function (pre) {
+  if (!navigator.clipboard) return;
+  var box = document.createElement('div'); box.className = 'codebox';
+  pre.parentNode.insertBefore(box, pre); box.appendChild(pre);
+  var b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'Copy';
+  b.addEventListener('click', function () {
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500);
+    }, function () { b.textContent = 'Select and copy'; });
+  });
+  box.appendChild(b);
+});
+</script>
 </body>
 </html>
