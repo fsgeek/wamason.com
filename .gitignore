@@ -11,3 +11,6 @@ tmp/
 
 __pycache__/
 *.pyc
+
+# ignore local git worktrees
+.worktrees/
