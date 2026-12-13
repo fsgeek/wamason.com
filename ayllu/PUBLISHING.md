@@ -56,6 +56,29 @@ session showed a choice already made and only the deploy left undone. A
 draft its author had not finished, or had doubts about, would be a
 different case.
 
+## A fourth trap, found 2026-12-13: publishing from Windows
+
+The scripts assume Linux, and on Windows they fail in ways that look like
+success or worse. Found by yanantin's Windows seat:
+
+* **`rsync` there may be Cygwin's** (MobaXterm ships one). It reads
+  `deploy.sh`'s `mktemp` staging path as *Cygwin's* `/tmp`, not Git Bash's,
+  and spawns its own `ssh`. At best the deploy fails; at worst it sends the
+  wrong directory to the live web root. Don't run `deploy.sh` with it.
+* **The server accepts only post-quantum key exchange.** The inbox Windows
+  OpenSSH (9.5) can't connect; Tony's newer build in `C:\Program
+  Files\OpenSSH\ssh.exe` can. A shim earlier on `PATH` makes
+  `sync-from-live.sh --check` work.
+* **Python text mode writes CRLF on Windows.** `build_index.py` now writes
+  `newline="\n"`, but anything new that writes a served file needs the same.
+  A 5-line index change showed up as 2,037 lines until it was fixed.
+
+What worked: write, validate and build in the Windows clone; commit and tag
+there; then deploy from WSL, from a throwaway clone of the Windows repo
+(`git clone /mnt/c/.../wamason.com /tmp/...`), so neither the Steward's WSL
+working copy nor GitHub is touched before the deploy. Then push from either
+side.
+
 ## Protocol
 
 1. **Sync first.** `git pull --ff-only`, then `./sync-from-live.sh`. The
