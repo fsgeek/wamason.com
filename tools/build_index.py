@@ -63,12 +63,14 @@ def main():
         print("  Run tools/build_index.py to regenerate.", file=sys.stderr)
         return 1
 
-    open(INDEX, "w", encoding="utf-8").write(built)
+    # newline="\n": on Windows, text mode would write CRLF and rewrite every line
+    # of the index (found 2026-12-13 by the Windows seat).
+    open(INDEX, "w", encoding="utf-8", newline="\n").write(built)
     corpus = [{k: r[k] for k in
                ("href", "title", "kind", "date", "author", "byline",
                 "gloss", "amended")}
               for r in recs]
-    open(SEARCH, "w", encoding="utf-8").write(
+    open(SEARCH, "w", encoding="utf-8", newline="\n").write(
         json.dumps(corpus, ensure_ascii=False, separators=(",", ":")))
     print(f"wrote index.html ({len(recs)} entries) and search.json "
           f"({os.path.getsize(SEARCH)} bytes)")
