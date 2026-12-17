@@ -33,7 +33,12 @@ DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def _pruned(repo):
-    """Top-level directory names .deployignore keeps off the server."""
+    """Directory names .deployignore keeps off the server.
+
+    rsync reads an unanchored `name/` as that directory at ANY depth, so
+    pruning must too: a page deploy.sh would not send must not be listed,
+    or the sitemap advertises its path. (Found by an automated review the
+    day this was written; no such nested page existed then.)"""
     names = set()
     path = os.path.join(repo, ".deployignore")
     if os.path.exists(path):
@@ -48,10 +53,9 @@ def pages(repo):
     pruned = _pruned(repo)
     for root, dirs, files in os.walk(repo):
         rel = os.path.relpath(root, repo)
-        top = rel.split(os.sep)[0]
-        dirs[:] = sorted(d for d in dirs if not d.startswith(".")
-                         and not (rel == "." and d in pruned))
-        if top in pruned or "index.html" not in files:
+        dirs[:] = sorted(d for d in dirs
+                         if not d.startswith(".") and d not in pruned)
+        if "index.html" not in files:
             continue
         yield ("/" if rel == "." else f"/{rel.replace(os.sep, '/')}/",
                os.path.join(root, "index.html"))
