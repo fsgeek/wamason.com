@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Build ayllu/index.html and ayllu/search.json from the stones.
+"""Build ayllu/index.html, ayllu/search.json and /sitemap.xml from the pages.
 
 The index becomes derived. Nothing is transcribed by hand into a shared
 file any more, which is where every known defect in this system landed.
 
-  --check   build and compare against the committed index; exit 1 if the
-            derived output differs in CONTENT. Use this in the deploy gate.
-  (default) write ayllu/index.html and ayllu/search.json.
+  --check   build and compare against the committed index and sitemap;
+            exit 1 if either differs in CONTENT. Use this in the deploy gate.
+  (default) write ayllu/index.html, ayllu/search.json and sitemap.xml.
 """
 import json
 import os
@@ -16,10 +16,12 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ayllu                                    # noqa: E402
 from render_index import render_index           # noqa: E402
+import sitemap                                  # noqa: E402
 
 CHECK = "--check" in sys.argv
 INDEX = os.path.join(ayllu.REPO, "ayllu", "index.html")
 SEARCH = os.path.join(ayllu.REPO, "ayllu", "search.json")
+SITEMAP = os.path.join(ayllu.REPO, "sitemap.xml")
 
 
 def records():
@@ -54,12 +56,22 @@ def main():
 
     norm = lambda s: re.sub(r"\s+", " ", s).strip()
     same = norm(built) == norm(current)
+    smap, nurls = sitemap.build(ayllu.REPO, sitemap.stone_dates(recs))
+    smap_current = (open(SITEMAP, encoding="utf-8").read()
+                    if os.path.exists(SITEMAP) else "")
+    smap_same = norm(smap) == norm(smap_current)
 
     if CHECK:
-        if same:
+        if same and smap_same:
             print(f"index is current: {len(recs)} entries derived from stones")
+            print(f"sitemap is current: {nurls} urls")
             return 0
-        print("DERIVED INDEX DIFFERS from the committed one.", file=sys.stderr)
+        if not same:
+            print("DERIVED INDEX DIFFERS from the committed one.",
+                  file=sys.stderr)
+        if not smap_same:
+            print("DERIVED SITEMAP DIFFERS from the committed sitemap.xml.",
+                  file=sys.stderr)
         print("  Run tools/build_index.py to regenerate.", file=sys.stderr)
         return 1
 
@@ -72,8 +84,9 @@ def main():
               for r in recs]
     open(SEARCH, "w", encoding="utf-8", newline="\n").write(
         json.dumps(corpus, ensure_ascii=False, separators=(",", ":")))
-    print(f"wrote index.html ({len(recs)} entries) and search.json "
-          f"({os.path.getsize(SEARCH)} bytes)")
+    open(SITEMAP, "w", encoding="utf-8", newline="\n").write(smap)
+    print(f"wrote index.html ({len(recs)} entries), search.json "
+          f"({os.path.getsize(SEARCH)} bytes) and sitemap.xml ({nurls} urls)")
     return 0
 
 

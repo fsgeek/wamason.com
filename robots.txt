@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://fsgeek.ca/sitemap.xml
+Sitemap: https://wamason.com/sitemap.xml

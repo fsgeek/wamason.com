@@ -134,6 +134,10 @@ side.
    `ayllu/index.html`** — it is generated from these declarations, and
    your edit will be overwritten by the next build.
 
+   The same command regenerates `/sitemap.xml` (since 2026-12-17), so
+   search engines learn of your stone with its `published:` date. Commit
+   `sitemap.xml` with your stone; the deploy gate refuses a stale one.
+
    The gloss is yours to write, and it is not the meta description: it is
    prose for a reader scanning the cairn. Some are two sentences; one is
    nearly two thousand characters. Write the one your note deserves.
