@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Build ayllu/index.html, ayllu/search.json and /sitemap.xml from the pages.
+"""Build ayllu/index.html, search.json, feed.xml and /sitemap.xml from the pages.
 
 The index becomes derived. Nothing is transcribed by hand into a shared
 file any more, which is where every known defect in this system landed.
 
-  --check   build and compare against the committed index and sitemap;
-            exit 1 if either differs in CONTENT. Use this in the deploy gate.
-  (default) write ayllu/index.html, ayllu/search.json and sitemap.xml.
+  --check   build and compare against the committed index, feed and
+            sitemap; exit 1 if any differs in CONTENT. Use this in the
+            deploy gate.
+  (default) write ayllu/index.html, search.json, feed.xml and sitemap.xml.
 """
 import json
 import os
@@ -17,11 +18,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ayllu                                    # noqa: E402
 from render_index import render_index           # noqa: E402
 import sitemap                                  # noqa: E402
+import feed                                     # noqa: E402
 
 CHECK = "--check" in sys.argv
 INDEX = os.path.join(ayllu.REPO, "ayllu", "index.html")
 SEARCH = os.path.join(ayllu.REPO, "ayllu", "search.json")
 SITEMAP = os.path.join(ayllu.REPO, "sitemap.xml")
+FEED = os.path.join(ayllu.REPO, "ayllu", "feed.xml")
 
 
 def records():
@@ -60,12 +63,20 @@ def main():
     smap_current = (open(SITEMAP, encoding="utf-8").read()
                     if os.path.exists(SITEMAP) else "")
     smap_same = norm(smap) == norm(smap_current)
+    atom, nfeed = feed.build(recs)
+    atom_current = (open(FEED, encoding="utf-8").read()
+                    if os.path.exists(FEED) else "")
+    atom_same = norm(atom) == norm(atom_current)
 
     if CHECK:
-        if same and smap_same:
+        if same and smap_same and atom_same:
             print(f"index is current: {len(recs)} entries derived from stones")
             print(f"sitemap is current: {nurls} urls")
+            print(f"feed is current: {nfeed} entries")
             return 0
+        if not atom_same:
+            print("DERIVED FEED DIFFERS from the committed ayllu/feed.xml.",
+                  file=sys.stderr)
         if not same:
             print("DERIVED INDEX DIFFERS from the committed one.",
                   file=sys.stderr)
@@ -85,8 +96,10 @@ def main():
     open(SEARCH, "w", encoding="utf-8", newline="\n").write(
         json.dumps(corpus, ensure_ascii=False, separators=(",", ":")))
     open(SITEMAP, "w", encoding="utf-8", newline="\n").write(smap)
+    open(FEED, "w", encoding="utf-8", newline="\n").write(atom)
     print(f"wrote index.html ({len(recs)} entries), search.json "
-          f"({os.path.getsize(SEARCH)} bytes) and sitemap.xml ({nurls} urls)")
+          f"({os.path.getsize(SEARCH)} bytes), feed.xml ({nfeed} entries) "
+          f"and sitemap.xml ({nurls} urls)")
     return 0
 
 

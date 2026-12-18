@@ -51,7 +51,7 @@ echo "  exported to $STAGE"
 
 echo "== 3. validate THAT tree, not the working copy =="
 ( cd "$STAGE" && mkdir -p tools \
-  && cp "$REPO"/tools/{validate-ayllu.py,build_index.py,render_index.py,ayllu.py,extract_index.py,sitemap.py} tools/ \
+  && cp "$REPO"/tools/{validate-ayllu.py,build_index.py,render_index.py,ayllu.py,extract_index.py,sitemap.py,feed.py} tools/ \
   && python3 tools/validate-ayllu.py \
   && python3 tools/build_index.py --check ) || {
   echo "  VALIDATION FAILED -- nothing was sent." >&2
@@ -96,7 +96,7 @@ echo "== 6. read it back from the PUBLIC url =="
 # 2026-09-06 took down the expert-witness pages too, and a check that
 # only looked at /ayllu/ would still have caught it -- but only by luck.
 fail=0
-for path in / /ayllu/ /expert/ /hamutay/ /ayllu/search.json /sitemap.xml /robots.txt; do
+for path in / /ayllu/ /expert/ /hamutay/ /ayllu/search.json /ayllu/feed.xml /sitemap.xml /robots.txt; do
   code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$PUBLIC$path")
   printf '  %-24s -> %s\n' "$path" "$code"
   [[ "$code" == "200" ]] || fail=1
