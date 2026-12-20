@@ -15,6 +15,10 @@
 #
 # Usage: sudo cf-ufw-update.sh [--dry-run]
 set -euo pipefail
+# Runs as root: fix PATH and the working directory, and run Python isolated (-I), so nothing in
+# the caller's directory or environment can be imported or executed. (Automated review, 2026-12-20.)
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+cd /
 DRY=0; [[ "${1:-}" == "--dry-run" ]] && DRY=1
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 
@@ -22,7 +26,7 @@ curl -fsS --max-time 20 https://www.cloudflare.com/ips-v4 -o "$TMP/v4"
 curl -fsS --max-time 20 https://www.cloudflare.com/ips-v6 -o "$TMP/v6"
 
 # Validate: every line a CIDR of the right family, and plausible counts.
-python3 - "$TMP/v4" "$TMP/v6" > "$TMP/want" <<'EOF'
+python3 -I - "$TMP/v4" "$TMP/v6" > "$TMP/want" <<'EOF'
 import ipaddress, sys
 out = []
 for path, fam, minimum in ((sys.argv[1], 4, 10), (sys.argv[2], 6, 4)):
