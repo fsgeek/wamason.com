@@ -43,6 +43,15 @@ git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || {
   echo "  no such tag: $TAG" >&2; exit 1; }
 echo "  $TAG -> $(git rev-parse --short "$TAG^{commit}")"
 
+# Somebody may have published since you pulled. An index built without their stone un-links it on the live site (2026-12-31: two
+# stewards placed stones within minutes of each other, and the second deploy dropped the first from the index).
+git fetch -q origin main || { echo "  cannot reach origin: not deploying blind" >&2; exit 1; }
+git merge-base --is-ancestor origin/main "$TAG^{commit}" || {
+  echo "  origin/main has commits that $TAG does not contain:" >&2
+  git log --oneline "$TAG^{commit}..origin/main" >&2
+  echo "  merge them, rebuild the index, tag again. Nothing was sent." >&2; exit 1; }
+echo "  contains everything on origin/main"
+
 echo "== 2. export the tag to a clean tree (never deploy the working dir) =="
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
